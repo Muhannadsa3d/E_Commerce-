@@ -6,10 +6,12 @@ using E_Commerce.Infrastructure.Identity.Data;
 using E_Commerce.Infrastructure.Identity.Entites;
 using E_Commerce.Infrastructure.Identity.Services;
 using E_Commerce.Infrastructure.Repositories;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
@@ -42,6 +44,7 @@ namespace E_Commerce.Infrastructure.Extentions
             services.AddScoped<IBasketRepository, BasketRepository>();
             services.AddScoped<IIdentityService, IdentityService>();
             services.AddSingleton<ICachRepository, CachRepository>();
+            services.AddSingleton<ITokenService, TokenService>();
 
 
 
@@ -53,7 +56,33 @@ namespace E_Commerce.Infrastructure.Extentions
             services.AddIdentityCore<ApplicationUser>()
                     .AddRoles<IdentityRole>()
                     .AddEntityFrameworkStores<StoreIdentityDbContext>();
-            
+
+            var jwtSettings = configuration.GetSection("Jwt").Get<JwtSettings>()
+                ??  throw new InvalidOperationException("JWT settings are not configured properly.");
+
+            services.AddAuthentication
+                   (options =>
+                    {
+                        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                    })
+                   .AddJwtBearer
+                   (options =>
+                    {
+                        options.SaveToken = true;
+                        options.TokenValidationParameters = new TokenValidationParameters()
+                        {
+                            ValidateIssuer = true,
+                            ValidateAudience = true,
+                            ValidateLifetime = true,
+                            ValidateIssuerSigningKey = true,
+                            ValidIssuer = jwtSettings.Issuer,
+                            ValidAudience = jwtSettings.Audience,
+                            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["JwtSettings:SecretKey"]!)),
+                            ClockSkew = TimeSpan.Zero
+                        };
+                    });
+
             return services;
         }
     }

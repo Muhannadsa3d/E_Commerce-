@@ -55,10 +55,17 @@ namespace E_Commerce.Infrastructure.Identity.Services
                 return Result<IdentityUserResult>.Fail(Error.NotFound("User not found"));
 
             else
-                return Result<IdentityUserResult>.Ok(new IdentityUserResult(user.Id,user.DisplayName,user.Email,user.UserName))
+                return Result<IdentityUserResult>.Ok(new IdentityUserResult(user.Id, user.DisplayName, user.Email, user.UserName));
 
         }
 
-       
+        public async Task<Result<IReadOnlyList<string>>> GetUserRoles(string email)
+        {
+            var user = await userManager.FindByEmailAsync(email);
+            if (user == null)
+                return Result<IReadOnlyList<string>>.Fail(Error.NotFound("User not found"));
+            var roles = await userManager.GetRolesAsync(user);
+            return roles.ToList();
+        }
     }
 }

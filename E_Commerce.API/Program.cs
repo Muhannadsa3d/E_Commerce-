@@ -3,6 +3,7 @@ using E_Commerce.API.Extenstions;
 using E_Commerce.Application.Extenstions;
 using E_Commerce.Domain.Contracts;
 using E_Commerce.Infrastructure.Extentions;
+using E_Commerce.Infrastructure.Identity.Services;
 using Microsoft.Extensions.FileProviders;
 using static E_Commerce.Application.Profiles.PictureUrlResolver;
 
@@ -19,6 +20,7 @@ namespace E_Commerce.API
             builder.Services.AddControllers();
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.Configure<UrlSetting>(builder.Configuration.GetSection("UrlSetting"));
+            builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
             builder.Services.RegisterationInfrastructure(builder.Configuration);
